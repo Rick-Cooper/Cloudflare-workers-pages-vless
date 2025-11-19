@@ -4,9 +4,9 @@ import { connect } from 'cloudflare:sockets';
 
 // How to generate your own UUID:
 // [Windows] Press "Win + R", input cmd and run:  Powershell -NoExit -Command "[guid]::NewGuid()"
-let userID = '77a571fb-4fd2-4b37-8596-1b7d9728bb5c';
+let userID = '92589ee1-c523-4f50-be6c-3e6gd23ecmda';
 
-const proxyIPs = ["workers.cloudflare.cyou"];//['cdn.xn--b6gac.eu.org', 'cdn-all.xn--b6gac.eu.org', 'edgetunnel.anycast.eu.org'];
+const proxyIPs = ["129.151.204.91"];//['workers.cloudflare.cyou', 'cdn.xn--b6gac.eu.org', 'cdn-all.xn--b6gac.eu.org', 'edgetunnel.anycast.eu.org'];
 
 let proxyIP = proxyIPs[Math.floor(Math.random() * proxyIPs.length)];
 
@@ -47,27 +47,7 @@ export default {
 							},
 						});
 					}
-					case `/${userID_Path}`: {
-						const vlessConfig = getVLESSConfig(userID, request.headers.get('Host'));
-						return new Response(`${vlessConfig}`, {
-							status: 200,
-							headers: {
-								"Content-Type": "text/html; charset=utf-8",
-							}
-						});
-					};
-					case `/sub/${userID_Path}`: {
-						const url = new URL(request.url);
-						const searchParams = url.searchParams;
-						const vlessSubConfig = createVLESSSub(userID, request.headers.get('Host'));
-						// Construct and return response object
-						return new Response(btoa(vlessSubConfig), {
-							status: 200,
-							headers: {
-								"Content-Type": "text/plain;charset=utf-8",
-							}
-						});
-					};
+					
 					default:
 						// return new Response('Not found', { status: 404 });
 						// For any other path, reverse proxy to 'ramdom website' and return the original response, caching it in the process
@@ -683,116 +663,6 @@ async function handleUDPOutBound(webSocket, vlessResponseHeader, log) {
 	};
 }
 
-/**
- *
- * @param {string} userID - single or comma separated userIDs
- * @param {string | null} hostName
- * @returns {string}
- */
-function getVLESSConfig(userID, hostName) {
-	const wvlessws = `vless://${userID}@www.visa.com.sg:8880?encryption=none&security=none&type=ws&host=${hostName}&path=%2F%3Fed%3D2048#${hostName}`;
-	const pvlesswstls = `vless://${userID}@www.visa.com.sg:8443?encryption=none&security=tls&type=ws&host=${hostName}&sni=${hostName}&fp=random&path=%2F%3Fed%3D2048#${hostName}`;
-	
-	if (hostName.includes('pages.dev')) {
-	  return `
-  <p>==========================配置详解==============================</p>
-  
-  <p>################################################################</p>
-  <p>CF-pages-vless+ws+tls节点，分享链接如下：</p>
-  
-  <p>${pvlesswstls}</p>
-  
-  <p>---------------------------------------------------------------</p>
-  <p>注意：如果 ${hostName} 在本地网络打不开（中国移动用户注意）</p>
-  <p>客户端选项的伪装域名(host)必须改为你在CF解析完成的自定义域名</p>
-  <p>---------------------------------------------------------------</p>
-  <p>客户端必要文明参数如下：</p>
-  <p>客户端地址(address)：自定义的域名 或者 优选域名 或者 优选IP（反代IP必须与反代端口对应）</p>
-  <p>端口(port)：6个https端口可任意选择(443、8443、2053、2083、2087、2096)</p>
-  <p>用户ID(uuid)：${userID}</p>
-  <p>传输协议(network)：ws 或者 websocket</p>
-  <p>伪装域名(host)：${hostName}</p>
-  <p>路径(path)：/?ed=2048</p>
-  <p>传输安全(TLS)：开启</p>
-  <p>跳过证书验证(allowlnsecure)：false</p>
-  <p>################################################################</p>
-  `;
-  
-	} else if (hostName.includes('workers.dev'))  {
-	  return `
-  <p>==========================配置详解==============================</p>
-  
-  <p>################################################################</p>
-  <p>一、CF-workers-vless+ws节点，分享链接如下：</p>
-  
-  <p>${wvlessws}</p>
-  
-  <p>---------------------------------------------------------------</p>
-  <p>注意：当前节点无需使用CF解析完成的域名，客户端选项的TLS选项必须关闭</p>
-  <p>---------------------------------------------------------------</p>
-  <p>客户端必要文明参数如下：</p>
-  <p>客户端地址(address)：自定义的域名 或者 优选域名 或者 优选IP（反代IP必须与反代端口对应）</p>
-  <p>端口(port)：7个http端口可任意选择(80、8080、8880、2052、2082、2086、2095)</p>
-  <p>用户ID(uuid)：${userID}</p>
-  <p>传输协议(network)：ws 或者 websocket</p>
-  <p>伪装域名(host)：${hostName}</p>
-  <p>路径(path)：/?ed=2048</p>
-  <p>################################################################</p>
-  
-  
-  <p>################################################################</p>
-  
-  <p>二、CF-workers-vless+ws+tls节点注意：请在浏览器地址栏输入：你设置的自定义域名/你设置的UUID</p>
-  <p>防止小白过多的操作失误，必须设置自定义域名后才能使用Workers方式的TLS模式，否则，建议只使用vless+ws节点即可</p>
-  <p>提示：使用pages方式部署，联通、电信用户大概率可以直接使用TLS模式，无需设置自定义域名</p>
-  <p>pages方式部署可参考此视频教程：https://youtu.be/McdRoLZeTqg</p>
-  
-  <p>################################################################
-  `;
-	} else {
-	  return `
-  <p>==========================配置详解==============================</p>
-  
-  <p>=====使用自定义域名查看配置，请确认使用的是workers还是pages=====</p>
-  
-  <p>################################################################</p>
-  <p>一、CF-workers-vless+ws节点，分享链接如下：</p>
-  
-  <p>${wvlessws}</p>
-  
-  <p>---------------------------------------------------------------</p>
-  <p>注意：当前节点无需使用CF解析完成的域名，客户端选项的TLS选项必须关闭</p>
-  <p>---------------------------------------------------------------</p>
-  <p>客户端必要文明参数如下：</p>
-  <p>客户端地址(address)：自定义的域名 或者 优选域名 或者 优选IP（反代IP必须与反代端口对应）</p>
-  <p>端口(port)：7个http端口可任意选择(80、8080、8880、2052、2082、2086、2095)</p>
-  <p>用户ID(uuid)：${userID}</p>
-  <p>传输协议(network)：ws 或者 websocket</p>
-  <p>伪装域名(host)：${hostName}</p>
-  <p>路径(path)：/?ed=2048</p>
-  <p>################################################################</p>
-  
-  <p>################################################################</p>
-  <p>二、CF-workers-vless+ws+tls 或者 CF-pages-vless+ws+tls节点，分享链接如下：</p>
-  
-  <p>${pvlesswstls}</p>
-  
-  <p>---------------------------------------------------------------</p>
-  <p>注意：客户端选项的伪装域名(host)必须改为你在CF解析完成的自定义域名</p>
-  <p>---------------------------------------------------------------</p>
-  <p>客户端必要文明参数如下：</p>
-  <p>客户端地址(address)：自定义的域名 或者 优选域名 或者 优选IP（反代IP必须与反代端口对应）</p>
-  <p>端口(port)：6个https端口可任意选择(443、8443、2053、2083、2087、2096)</p>
-  <p>用户ID(uuid)：${userID}</p>
-  <p>传输协议(network)：ws 或者 websocket</p>
-  <p>伪装域名(host)：${hostName}</p>
-  <p>路径(path)：/?ed=2048</p>
-  <p>传输安全(TLS)：开启</p>
-  <p>跳过证书验证(allowlnsecure)：false</p>
-  <p>################################################################</p>
-  `;
-	}
-  }
 const cn_hostnames = [
-''
+'www.zeile.tk'
 ];
